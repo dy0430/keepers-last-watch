@@ -1,5 +1,11 @@
 # The Keeper's Last Watch
 
+[![make.fun](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
+![rank](https://make.fun/badge/best-escape-room-game-20261221-1600/dy0430/keepers-last-watch/rank.svg)
+![reward](https://make.fun/badge/best-escape-room-game-20261221-1600/dy0430/keepers-last-watch/reward.svg)
+
+Entered in the make.fun bounty [Make the best escape room game](https://make.fun/bounty/best-escape-room-game-20261221-1600).
+
 A complete, original escape-room game in a single room: a lighthouse keeper's
 watch room at night, three locks between you and the dawn.
 
