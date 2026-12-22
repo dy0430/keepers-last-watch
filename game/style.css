@@ -1,0 +1,188 @@
+/* The Clockmaker's Last Minute - Escape Room CSS */
+/*:root {
+  --bg:#1a0f08;
+  --warm:#d4a853;
+  --brass:#b89435;
+  --wood:#8b6a3c;
+  --mahogany:#5d3a2e;
+  --cream:#f5f0e2;
+  --ink:#2c1810;
+  --accent:#c65d11;
+  --glass:#3d2818;
+  --lockGold:#e8c465;
+}
+
+/* Page & root */
+html{scroll-behavior:smooth}body{margin:0;padding:0;min-height:100vh;background:#1a120b;color:#f3e5c3;font-family:Georgia,serif;overflow-x:hidden}.#room{max-width:1280px;margin:0 auto;padding:20px;position:relative}
+
+/* Title */
+#title{text-align:center;color:var(--warr);font-size:2.2rem;margin:10px 0 5px;letter-spacing:2px;text-shadow:0 2px 4px rgba(0,0,0,.6)}#title::after{content:'';display:block;width:40px;height:4px;background:var(--warm);margin:8px auto 0}
+
+/* Message */
+#message{text-align:center;font-size:1rem;color:#a89470;margin-bottom:20px;line-height:1.4}
+
+/* Hotspot buttons */
+.hotspot{position:absolute;cursor:pointer;background:none;border:none;color:var(--warm);font-size:0.85rem;padding:4px 8px;min-width:60px;text-align:left;transition:all .2s ease;user-select:none}.hotspot:focus-visible,.hotspot:hover{color:var(--accent);background:rgba(212,168,83,.15);border-radius:4px}.hotspot:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+
+/* Poster */
+#poster{top:20px;left:20px;width:auto;padding:6px 12px;font-style:italic;white-space:nowrap}.poster span{display:block;color:var(--warm)}.poster span::before{content:'\"';color:var(--cream)}
+
+/* Clock face */
+#clockFace{top:100px;left:100px;width:260px;height:260px;position:relative;background:var(--glass);border:4px solid var(--brass);border-radius:50;box-shadow:0 0 30px rgba(212,168,83,.3),inset 0 0 20px rgba(44,24,16,.5)}#clockFace::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:10px;height:10px;background:var(--warr);border-radius:50%}.clock-face svg{width:100%;height:100%;display:block}.clock-face text{fill:var(--warr);font-size:1.8rem}
+
+/* Pendulum animation */
+@keyframes pendulum{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}#pendulum{position:absolute;top:140px;left:130px;width:6px;height:50px;background:var(--warm);border-radius:2px;transform-origin:center top;animation:pendulum 1.5s ease-in-out infinite;transform:rotate(-8deg)}#pendulum::after{content:'';position:absolute;top:-8px;left:-3px;width:12px;height:12px;background:var(--warr);border-radius:50%}
+
+/* Drawer */
+#drawer{top:380px;left:40px;width:140px;height:80px;background:var(--wood);border:2px solid var(--brass);border-radius:6px;box-shadow:inset 0 8px 12px rgba(0,0,0,.5)}.drawer-front{width:100%;height:100%;background:var(--mahogany);position:relative}.drawer-lock{position:absolute;top:10px;right:10px;width:24px;height:24px;background:var(--warr);border:2px solid var(--brass);border-radius:50%;font-size:12px;color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:bold}
+
+/* Safe */
+#safe{top:380px;left:220px;width:160px;height:80px;background:var(--glass);border:2px solid var(--brass);border-radius:6px;box-shadow:inset 0 8px 12px rgba(0,0,0,.5)}.safe-door{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--wood);border-radius:6px;overflow:hidden}.safe-door::after{content:'SAFE';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--warr);font-size:1.1rem;text-shadow:0 1px 2px rgba(0,0,0,.8)}.safe-dial-1,.safe-dial-2,.safe-dial-3{position:absolute;top:30px;width:30px;height:30px;background:var(--warr);border:2px solid var(--brass);border-radius:50%;font-size:1rem;color:var(--ink);display:flex;align-items:center;justify-content:center;margin-left:8px;cursor:pointer;transition:transform .2s}.safe-dial-1{left:10px}.safe-dial-2{left:50px}.safe-dial-3{left:90px}.dial-check{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:6px 12px;background:var(--accent);color:var(--cream);border:none;border-radius:4px;font-size:.9rem;cursor:pointer;min-width:140px}
+
+/* Door */
+#door{top:50%;left:50%;transform:translate(-50%,-50%);width:400px;height:280px;background:var(--wood);border:3px solid var(--brass);border-radius:8px;box-shadow:0 0 40px rgba(44,24,16,.5),inset 0 0 20px rgba(0,0,0,.5)}.door-frame{position:absolute;top:10x;left:10x;width:380x;height:60x;background:var(--mahogany);border-radius:6x}.gear-slot{position:absolute;top:15x;width:40x;height:40x;background:var(--brass);border:4px solid var(--warr);border-radius:4%;left:15x}.keyhole{position:absolute;top:15x;right:15x;width:12x;height:30x;background:var(--ink);border-radius:2x;left:auto}.door-surface{position:absolute;top:75x;left:10x;width:380x;height:195x;background:var(--mahogany);border-radius:6x 6x 0 0}.wood-texture{position:absolute;top:0;left:0;width:100%;height:100%;background:currentColor}.door-lever{position:absolute;bottom:15x;right:20x;width:30x;height:30x;background:var(--accent);border:4x solid var(--cream);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;color:var(--cream);cursor:pointer}.lever-btn{all:none;width:100%;height:100%;font-size:1rem;color:var(--cream);font-weight:bold;cursor:pointer}.door.hidden{display:none}
+
+/* Window */
+#window{top:20px;left:400px;width:180px;height:120px;background:var(--glass);border:2px solid var(--brass);border-radius:6x}.window-frame{position:absolute;top:0;left:0;width:100%;height:100%}.moon{position:absolute;top:20x;width:40x;height:40x;background:var(--warr);border-radius:50%;left:30x;box-shadow:0 0 20px rgba(255,255,255,.4)}.glass{position:absolute;top:10x;width:100%;height:80%;background:rgba(255,255,255,.05);border-radius:4x}
+
+/* Moon glow animation */
+@keyframes moonGlow{0%,100%{box-shadow:0 0 20px rgba(255,255,255,.4),0 0 40px rgba(212,168,83,.2)}50%{box-shadow:0 0 30px rgba(255,255,255,.6),0 0 60px rgba(212,168,83,.4)}}#window .moon{animation:moonGlow 3s ease-in-out infinite}
+
+/* Lamp */
+#lamp{top:400px;left:200px;width:80px;height:140px;cursor:pointer}.lamp-base{position:absolute;bottom:0;width:40px;height:60px;background:var(--brass);border:2px solid var(--warr);border-radius:0 0 12x 12x}.lamp-shade{position:absolute;top:10x;width:40x;height:70x;background:var(--wood);border-radius:6x 6x 0 0}.lamp-glow{position:absolute;top:5x;width:20x;height:20x;background:var(--warr);border-radius:50%;box-shadow:0 0 15px rgba(212,168,83,.8);animation:lampFlicker 0.8s ease-in-out infinite;transform:scale(1)}@keyframes lampFlicker{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(1.1)}}#lamp:hover .lamp-glow{animation-duration:0.5s}
+
+/* Keypad Panel */
+#keypadPanel{position:absolute;top:200px;left:400px;width:320px;padding:20px;background:var(--glass);border:2px solid var(--brass);border-radius:8px;box-shadow:0 0 40px rgba(212,168,83,.3);transform:translateY(20px);opacity:0;transition:all .3s ease}.keypad-panel.visible{transform:translateY(0);opacity:1}.keypad-display{width:100%;height:30px;background:var(--warr);color:var(--ink);font-size:1.2rem;text-align:center;padding:4px;margin-bottom:15px;border-radius:4;font-family:monospace}.keypad-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.keypad-keys .key-btn{padding:8px;border:none;border-radius:4;background:var(--wood);color:var(--cream);font-size:1rem;cursor:pointer;transition:background .2s}.keypad-keys .key-btn:hover,.keypad-keys .key-btn:focus-visible{background:var(--accent);color:var(--cream)}.keypad-keys .key-btn:active{background:var(--mahogany)}.keypad-keys .key-btn[data-key="clear"]{grid-column:span 2}.keypad-keys .key-btn[data-key="enter"]{grid-column:span 2;background:var(--accent);color:var(--cream)}
+
+/* Dial Panel */
+#dialPanel{position:absolute;top:200px;left:400px;width:320px;padding:20px;background:var(--glass);border:2px solid var(--brass);border-radius:8px;box-shadow:0 0 40px rgba(212,168,83,.3);transform:translateY(20px);opacity:0;transition:all .3s ease}.dial-panel.visible{transform:translateY(0);opacity:1}.dial-container{display:flex;justify-content:center;gap:12px;margin:15x 0}.dial{width:60px;height:60px;background:var(--warr);border:3px solid var(--brass);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--ink);cursor:pointer;position:relative}.dial::after{content:attr(data-value);position:absolute; inset:0;text-align:center}.dial-check{width:100%;padding:8px;background:var(--accent);color:var(--cream);border:none;border-radius:4;font-size:.9rem;cursor:pointer}
+
+/* Lock dots */
+#lockDots{position:absolute;top:30px;right:30px;display:flex;gap:6x}.dot{width:18px;height:18px;background:var(--ink);border:2x solid var(--brass);border-radius:50%;transition:background .3s,transform .3s}.dot.active{background:var(--warr);transform:scale(1.3)}.dot.pulse{animation:pulse 1s ease-in-out infinite}.shake { animation: shake 0.5s ease; }
+
+/* Inventory */
+#inventory { position: absolute; left: 50%; transform: translateX(-50%); bottom: 16px; display: flex; gap: 10px; z-index: 20; }
+.inv-item { padding: 8px 12px; background: #241809; border: 2px solid #c9a227; border-radius: 4px; cursor: pointer; font-size: .9rem; text-align: center; min-width: 80px; color: #f3e5c3; }
+.inv-item:hover { background: #3a2812; color: #f3e5c3; }
+.inv-item.selected { outline: 2px solid #c9a227; background: #3a2812; color: #f3e5c3; }
+.inv-item.selected:hover { background: #3a2812; }
+
+/* Buttons */
+.buttons { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 20; }
+.btn { padding: 8px 16px; border: none; border-radius: 4px; background: #c9a227; color: #1a120b; font-size: .9rem; cursor: pointer; transition: background .2s; }
+.btn:hover { background: #d4a853; }
+.btn:active { background: #b89435; }
+
+/* Timer */
+#timer { position: absolute; top: 20px; right: 20px; background: #241809; border: 2px solid #c9a227; border-radius: 4px; padding: 6px 12px; font-size: 1rem; min-width: 80px; text-align: center; color: #f3e5c3; z-index: 10; }
+
+/* Win Screen */
+#winScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26,15,8,.9); backdrop-filter: blur(4px); z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; color: #f3e5c3; opacity: 0; transition: opacity .3s; }
+#winScreen.visible { opacity: 1; }
+#winScreen h2 { font-size: 3rem; color: #c9a227; margin: 0; }
+#winScreen p { font-size: 1.2rem; margin: 0; }
+#winScreen #winTime { color: #c9a227; }
+
+/* Hidden class */
+.hidden { display: none !important; }
+.visible { display: block !important; }
+
+/* --- Playtest Round 3 Layout Override --- */
+
+/* Dial glyph visibility */
+.dial { width: 64px; height: 64px; font-size: 28px; color: #f3e5c3; background: #3a2812; border: 3px solid #c9a227; }
+
+/* Inventory */
+#inventory { position: absolute; left: 50%; transform: translateX(-50%); bottom: 16px; display: flex; gap: 10px; z-index: 20; }
+.inv-item { padding: 8px 12px; background: #241809; border: 2px solid #c9a227; border-radius: 4px; cursor: pointer; font-size: .9rem; text-align: center; min-width: 80px; color: #f3e5c3; }
+.inv-item:hover { background: #3a2812; color: #f3e5c3; }
+.inv-item.selected { outline: 2px solid #c9a227; background: #3a2812; color: #f3e5c3; }
+.inv-item.selected:hover { background: #3a2812; }
+
+/* Buttons */
+.buttons { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 20; }
+.btn { padding: 8px 16px; border: none; border-radius: 4px; background: #c9a227; color: #1a120b; font-size: .9rem; cursor: pointer; transition: background .2s; }
+.btn:hover { background: #d4a853; }
+.btn:active { background: #b89435; }
+
+/* Timer */
+#timer { position: absolute; top: 20px; right: 20px; background: #241809; border: 2px solid #c9a227; border-radius: 4px; padding: 6px 12px; font-size: 1rem; min-width: 80px; text-align: center; color: #f3e5c3; z-index: 10; }
+
+/* Win Screen */
+#winScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26,15,8,.9); backdrop-filter: blur(4px); z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; color: #f3e5c3; opacity: 0; transition: opacity .3s; }
+#winScreen.visible { opacity: 1; }
+#winScreen h2 { font-size: 3rem; color: #c9a227; margin: 0; }
+#winScreen p { font-size: 1.2rem; margin: 0; }
+#winScreen #winTime { color: #c9a227; }
+
+/* Hotspot positioning inside room */
+#poster { top: 20px; left: 20px; width: auto; }
+#clockFace { top: 100px; left: 100px; width: 260px; height: 260px; }
+#drawer { top: 380px; left: 40px; width: 140px; height: 80px; }
+#safe { top: 380px; left: 220px; width: 160px; height: 80px; }
+#door { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 400px; height: 280px; }
+#lever { position: absolute; bottom: 100px; right: 40px; width: 30px; height: 30px; }
+
+/* Keypad and Dial Panels - centered fixed positioning */
+#keypadPanel,#dialPanel { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 50; background: #241809; border: 2px solid #c9a227; border-radius: 12px; padding: 20px; min-width: 280px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+
+/* Responsive */
+@media (min-width:1280px) { #room { max-width: 1280px; } }
+@media (max-width:1280px) { .hotspot { font-size: .7rem; padding: 2px 4px; } .keypad-keys .key-btn { padding: 6px; } .dial { width: 40px; height: 40px; font-size: .9rem; } }
+
+@keyframes shake { 0% { transform: translate(1px, 1px); }
+ 10% { transform: translate(-1px, -2px); }
+ 20% { transform: translate(-3px, 2px); }
+ 30% { transform: translate(1px, -1px); }
+ 50% { transform: translate(-1px, 2px); }
+ 60% { transform: translate(-3px, 1px); }
+ 70% { transform: translate(3px, 1px); }
+ 80% { transform: translate(-1px, -1px); }
+ 90% { transform: translate(1px, 2px); }
+ 100% { transform: translate(1px, -2px); } }.hidden{display:none!important}
+#inventory { bottom: 84px; z-index: 30; }
+.buttons { position: absolute; right: 16px; bottom: 16px; z-index: 25; display: flex; gap: 8px; }
+#hintBtn, #resetBtn { position: static; }
+/* --- Playtest Polish Override --- */
+
+/* Room background: warm lamp glow + wood gradient floor */
+#room {
+  background: radial-gradient(ellipse 80% 60% at 70% 20%, #3d2818, #1a120b),
+                linear-gradient(#2b1d12, #17100a);
+  box-shadow: inset 0 0 12px rgba(212,168,83,.3), inset 0 20px 40px rgba(0,0,0,.5),
+              inset 0 -4px 20px rgba(0,0,0,.3);
+}
+
+/* Hotspot button styling */
+.hotspot {
+  background: linear-gradient(#4a3319, #2e1f0e);
+  border: 2px solid #c9a227;
+  border-radius: 10px;
+  color: #f3e5c3;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  padding: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.55);
+  user-select: none;
+}
+.hotspot:hover,
+.hotspot:focus {
+  border-color: #ffe9a8;
+  background: linear-gradient(#5d421f, #3a2812);
+  outline: none;
+  cursor: pointer;
+}
+
+/* Door and lever */
+#door { background: linear-gradient(#3b2a16, #241708); }
+#lever { background: linear-gradient(#7a1f16, #4d120c); border-color: #e06a4f; }
+
+/* Scene art divs that are not hotspots: dim and block pointer */
+.window, .shelves, .lamp, .drawer-front, .door-surface, .gear-slot, .keyhole,
+.moon, .glass { opacity: .35; pointer-events: none; }
+ /* Keep clock art visible but non-interactive */
+#clockFace { opacity: .8; pointer-events: none; }
+
+/* Poster and clock face content blocks */
+#poster::after { content: "THE LAST TRAIN LEAVES 3:25"; font-size: .75rem; display: block; margin-top: 4px; }
+#clockFace::after { content: "3:25"; font-size: .8rem; display: block; position: absolute; top: 10px; left: 10px; color: #f3e5c3; }
