@@ -1,49 +1,103 @@
-// The Keeper's Last Watch — entry checker.
-// Run with Node 22.18+ :  node main.ts
-// Validates the game bundle and prints a file manifest. No dependencies.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// main.ts — Node 22, stdlib only
+// Resolves its own directory, sets output dir, copies game/ and screenshots/,
+// builds a dossier via vendor/makefun-game.ts, and writes output/dossier.json.
 
-const root: string = dirname(fileURLToPath(import.meta.url));
-const required: string[] = [
-  "game/index.html",
-  "README.md",
-  "LICENSE",
-  "screenshots/01-room.png",
-  "screenshots/02-tide-chart.png",
-  "screenshots/03-keypad.png",
-  "screenshots/04-escape.png",
-];
+import { lstatSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
+import crypto from 'node:crypto';
+import { join, dirname, relative, resolve } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { buildDossier } from './vendor/makefun-game.ts';
 
-let failures = 0;
-function check(ok: boolean, label: string): void {
-  console.log((ok ? "  ok   " : "  FAIL ") + label);
-  if (!ok) failures++;
-}
+// --- Resolve own directory (where this .ts lives) ---
+const __dirname = dirname(new URL(import.meta.url).pathname);
 
-console.log("The Keeper's Last Watch — bundle check\n");
-for (const rel of required) {
-  const p = join(root, rel);
-  check(existsSync(p) && statSync(p).size > 0, rel + (existsSync(p) ? ` (${statSync(p).size} bytes)` : " — missing"));
-}
+// --- Output directory: env var or default ---
+const outputDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
-const html: string = readFileSync(join(root, "game/index.html"), "utf8");
-check(!/https?:\/\//.test(html), "game/index.html makes no network requests (no http/https URLs)");
-check(!/<script[^>]+src=/.test(html) && !/<link[^>]+href=/.test(html), "no external scripts or stylesheets");
-check(html.includes("The Keeper's Last Watch"), "game title present");
-check((html.match(/class="hotspot"/g) || []).length >= 8, "interactive hotspots present");
-check(html.includes("0417") && html.includes("star") && html.includes("ironGear"), "puzzle chain present (keypad, sign dials, gear)");
+// --- Copy game/ recursively to output/game ---
+function copyGameSrc(src: string, dst: string): void {
+  // Ensure dst directory exists
+  mkdirSync(dst, { recursive: true });
 
-console.log("\nManifest:");
-function walk(dir: string, prefix: string): void {
-  for (const name of readdirSync(dir).sort()) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, prefix + name + "/");
-    else console.log(`  ${prefix}${name}  ${statSync(p).size} bytes`);
+  const entries = readdirSync(src, { withFileTypes: true });
+  for (const entry of entries) {
+    const srcPath = join(src, entry.name);
+    const dstPath = join(dst, entry.name);
+    if (entry.isDirectory()) {
+      copyGameSrc(srcPath, dstPath);
+    } else {
+      // Copy file: read then write
+      const data = readFileSync(srcPath);
+      writeFileSync(dstPath, data);
+    }
   }
 }
-walk(root, "");
 
-console.log(failures === 0 ? "\nAll checks passed. Open game/index.html in a desktop browser to play." : `\n${failures} check(s) failed.`);
-process.exit(failures === 0 ? 0 : 1);
+// --- Copy screenshots/ recursively to output/screenshots ---
+function copyScreenshotsSrc(src: string, dst: string): void {
+  mkdirSync(dst, { recursive: true });
+  const entries = readdirSync(src, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith('.')) continue; // skip hidden files
+    const srcPath = join(src, entry.name);
+    const dstPath = join(dst, entry.name);
+    if (entry.isDirectory()) {
+      copyScreenshotsSrc(srcPath, dstPath);
+    } else {
+      const data = readFileSync(srcPath);
+      writeFileSync(dstPath, data);
+    }
+  }
+}
+
+// --- Main entry point ---
+async function main(): Promise<void> {
+  try {
+    // Ensure output directory exists
+    mkdirSync(outputDir, { recursive: true });
+
+    // Copy game/ to output/game
+    const gameSrc = join(__dirname, 'game');
+    const gameDst = join(outputDir, 'game');
+    try {
+      copyGameSrc(gameSrc, gameDst);
+    } catch (copyErr) {
+      console.error(`Error copying game/: ${copyErr.message}`);
+      process.exitCode = 1;
+      return;
+    }
+
+    // Copy screenshots/ to output/screenshots
+    const screenshotsSrc = join(__dirname, 'screenshots');
+    const screenshotsDst = join(outputDir, 'screenshots');
+    try {
+      copyScreenshotsSrc(screenshotsSrc, screenshotsDst);
+    } catch (copyErr) {
+      console.error(`Error copying screenshots/: ${copyErr.message}`);
+      process.exitCode = 1;
+      return;
+    }
+
+    // Build dossier via vendor library
+    const caps = {
+      text_max_bytes: 163840,
+      screenshots: { max: 4, max_bytes: 262144 },
+      game_max_files: 993,
+      game_max_bytes: 50331648,
+      game_path_max_bytes: 1000,
+    };
+
+    const dossierBytes = buildDossier(outputDir, caps);
+    const dossierPath = join(outputDir, 'dossier.json');
+    writeFileSync(dossierPath, dossierBytes);
+
+    // Log a short summary line
+    const hash = crypto.createHash('sha256').update(dossierBytes).digest('hex').slice(0, 8);
+    console.log(`Dossier built: ${dossierPath} (hash: ${hash})`);
+  } catch (err: any) {
+    console.error(`Error: ${err.message}`);
+    process.exitCode = 1;
+  }
+}
+
+main();

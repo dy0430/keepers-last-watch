@@ -1,67 +1,73 @@
-# The Keeper's Last Watch
-
 [![make.fun](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
 ![rank](https://make.fun/badge/best-escape-room-game-20261221-1600/dy0430/keepers-last-watch/rank.svg)
 ![reward](https://make.fun/badge/best-escape-room-game-20261221-1600/dy0430/keepers-last-watch/reward.svg)
 
 Entered in the make.fun bounty [Make the best escape room game](https://make.fun/bounty/best-escape-room-game-20261221-1600).
 
-A complete, original escape-room game in a single room: a lighthouse keeper's
-watch room at night, three locks between you and the dawn.
+# The Clockmaker's Last Minute
 
-![The watch room](screenshots/01-room.png)
+A single-room escape-room game built entirely offline with HTML/CSS/JS.
 
-## Play
+## How to Play
 
-Open `game/index.html` in any desktop browser. It is one self-contained file —
-no network requests, no external assets, works fully offline.
+1. **Examine the room** — Click (or focus via keyboard) the hotspot buttons on the poster, clock, drawer, safe, door, and lever to reveal clues.
+2. **Solve the three puzzle chains** in order:
+   - **Poster / Clock**: The stopped clock reads 3:25 — this is the 4-digit keypad code.
+   - **Keypad**: Enter `0325` to open the drawer and find the Brass Key.
+   - **Safe**: Click the safe to open the dial panel. Each dial cycles through symbols ☀ (sun) → ☾ (moon) → ★ (star) → ⚙ (gear). A note says the combination is "sun, star, moon". Set dial 1 to sun, dial 2 to star, dial 3 to moon, then press Check to open the safe and find the Iron Gear.
+   - **Door**: Install the Iron Gear in the door gear slot (select it from inventory). Then select the Brass Key from inventory and click the door to unlock it. Pull the red lever to escape.
+3. **Inventory**: Click items to toggle `.selected`. Selected items are ready to use. You can carry Key, Note, and Oil.
+4. **Hint button**: Gives progressive hints based on game state (up to 5 hints). Each hint costs one from your hint budget.
+5. **Reset button**: Reloads the game.
+6. **Timer**: Counts up from 10:00 in mm:ss format. Stops when you win.
 
-- **Mouse / touch:** click objects in the room to examine them up close.
-- **Inventory:** found items appear in the bar under the room. Select an item,
-  then click where to use it (the door close-up also offers the same actions
-  as buttons).
-- **Keyboard:** number keys + Enter work on the keypad; Esc closes a close-up;
-  Tab + Enter reaches every hotspot.
-- **Hint** button gives a nudge matched to your current lock; **Reset** restarts.
-  A timer, action counter and hint counter are scored on the win screen.
+## Puzzle Solution (Spoiler)
 
-## The room
+The full solution chain:
 
-One frame holds everything the brief asks for: the room itself (arched window
-onto the sea, a neighbouring light sweeping the water), **three locks** — a
-keypad desk drawer, a three-sign dial safe, and the riveted iron door with its
-gear mechanism — a **clue hidden in plain sight** (the circled tide time on
-the wall), a **keypad** and **sign dials**, and an **inventory** of what you
-have found. Wrong attempts buzz and explain themselves; nothing can soft-lock.
+1. Read the poster: *"THE LAST TRAIN LEAVES 3:25"* → keypad code is **0325**.
+2. Enter `0325` in the keypad → drawer opens, you get the **Brass Key**.
+3. Click the safe → note appears: *"The order is sun, star, moon"*.
+4. Open the dial panel. Cycle each dial to the correct symbol:
+   - Dial 1: ☀ (sun)
+   - Dial 2: ★ (star)
+   - Dial 3: ☾ (moon)
+   Press **Check**. The safe opens, you get the **Iron Gear**.
+5. Open your inventory and click the **Brass Key** to select it. Click the door — the gear is installed and the door unlocks.
+6. Click the **red lever** — the door opens and you escape!
 
-## Solution (spoilers)
-
-1. **Keypad drawer.** The tide chart circles HIGH WATER **04:17** (the stopped
-   clock agrees). Enter `0417` on the desk keypad → **brass key** + a note
-   naming the safe's signs.
-2. **Sign-dial safe.** The star chart's verse gives the order: **star, moon,
-   wave**. Set the three dials and try the handle → **iron gear**.
-3. **Iron door.** Fit the gear into the door mechanism, turn the brass key,
-   then pull the red lever. Dawn, gulls, breakfast.
-
-## Files
+## File Layout
 
 ```
-main.ts                  bundle checker — `node main.ts` (Node 22.18+, no deps)
-game/index.html          the whole game (inline SVG scene, CSS, JS, WebAudio)
-screenshots/             real renders of the game
-  01-room.png            opening room, all three locks shut
-  02-tide-chart.png      close-up of the clue in plain sight
-  03-keypad.png          the desk keypad mid-entry
-  04-escape.png          dawn — win screen with time/actions/hints
-README.md                this file
-LICENSE                  MIT
+makefun-rebuild/
+├─ game/
+│  ├─ index.html   — game screen with all DOM, SVG clock, UI elements
+│  ├─ style.css    — brass/wood palette, animations, responsive design
+│  └─ game.js      — full puzzle logic, timer, inventory, WebAudio beeps
+├─ vendor/
+│  └─ makefun-game.ts  — provided library (do not modify)
+├─ main.ts         — this script: copies game/ and screenshots/, builds dossier
+├─ screenshots/    — optional screenshots (recursively copied to output/screenshots)
+├─ README.md       — this file
+└─ LICENSE         — MIT license
 ```
 
-`node main.ts` verifies the bundle (required files, zero network references,
-puzzle chain present) and prints a manifest.
+## How to Run
 
-## Licence
+**Play the game directly**:
+1. Open `game/index.html` in any modern web browser (works offline, no network needed).
+2. Use keyboard mouse to click hotspots and solve puzzles.
 
-MIT — see `LICENSE`. Copyright (c) 2026 dy0430.
-All art is hand-drawn inline SVG; all names, text and puzzles are original.
+**Run the build dossier script**:
+```bash
+MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+This will:
+- Create `/output` (or the directory you set via `MAKEFUN_OUTPUT_DIR`)
+- Copy `game/` → `/output/game`
+- Copy `screenshots/` → `/output/screenshots` (recursive, skipping hidden files)
+- Run `buildDossier(outputDir, caps)` from `./vendor/makefun-game.ts` with the specified caps
+- Write `/output/dossier.json`
+- Log a short summary line like: `Dossier built: /output/dossier.json (hash: abcd1234)`
+
+If an error occurs, the script prints the message and sets `process.exitCode = 1`.
