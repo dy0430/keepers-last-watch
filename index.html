@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Keeper's Last Watch — an escape room</title>
+<style>
+  :root{
+    --w:min(1180px,100%,calc((100vh - 218px)*1.7778)); --ink:#0b1622; --panel:#122636; --panel2:#18334a; --brass:#c9a45c; --brass2:#e8c987;
+    --paper:#f2e4c4; --teal:#2e7d86; --glow:#ffd98a; --bad:#e06c5a; --good:#7fc97f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:radial-gradient(1200px 700px at 50% -10%, #1d3a52 0%, #0b1622 55%, #060d16 100%);
+    color:var(--paper); font-family:Georgia,'Times New Roman',serif;
+    display:flex; flex-direction:column; align-items:center; min-height:100vh; padding:14px 10px 18px;
+    user-select:none; -webkit-user-select:none;
+  }
+  header{width:var(--w); display:flex; align-items:flex-end; justify-content:space-between; gap:16px; padding:2px 4px 10px;}
+  h1{font-size:clamp(22px,3.4vw,36px); letter-spacing:.06em; font-variant:small-caps; color:var(--brass2);
+     text-shadow:0 2px 14px rgba(255,190,90,.25); line-height:1.05;}
+  h1 small{display:block; font-size:clamp(11px,1.4vw,14px); letter-spacing:.34em; color:#9fc3cf; font-variant:normal; margin-top:5px;}
+  .hud{display:flex; align-items:center; gap:14px; font-family:'Trebuchet MS',Verdana,sans-serif;}
+  .locks{display:flex; gap:8px; align-items:center; background:rgba(10,24,38,.72); border:1px solid #33506b;
+         border-radius:999px; padding:7px 14px;}
+  .locks span.lbl{font-size:11px; letter-spacing:.22em; color:#9fc3cf;}
+  .pip{width:15px;height:15px;border-radius:50%;border:2px solid var(--brass); background:transparent; transition:all .4s;}
+  .pip.open{background:var(--glow); box-shadow:0 0 12px var(--glow);}
+  .clockbox{background:rgba(10,24,38,.72); border:1px solid #33506b; border-radius:999px; padding:7px 14px;
+            font-size:14px; color:#cfe6ee; min-width:86px; text-align:center; font-variant-numeric:tabular-nums;}
+  button{font-family:'Trebuchet MS',Verdana,sans-serif; cursor:pointer;}
+  .hudbtn{background:linear-gradient(180deg,#23445f,#162e42); color:var(--paper); border:1px solid #41688a;
+          border-radius:999px; padding:8px 16px; font-size:13px; letter-spacing:.08em;}
+  .hudbtn:hover{border-color:var(--brass); color:var(--brass2);}
+
+  #stage{position:relative; width:var(--w); aspect-ratio:16/9; border-radius:14px; overflow:hidden;
+         box-shadow:0 24px 70px rgba(0,0,0,.65), 0 0 0 1px #2c4a63, inset 0 0 120px rgba(0,0,0,.55);
+         background:#0e2233;}
+  #scene{width:100%; height:100%; display:block;}
+  .hotspot{cursor:pointer; outline:none;}
+  .hotspot .halo{fill:rgba(255,217,138,0); stroke:rgba(255,217,138,0); stroke-width:2.5; transition:all .18s;}
+  .hotspot:hover .halo, .hotspot:focus .halo{fill:rgba(255,217,138,.10); stroke:rgba(255,217,138,.85);}
+  .hotspot .dot{fill:rgba(255,217,138,.0); transition:all .18s;}
+  .hotspot:hover .dot{fill:rgba(255,217,138,.95);}
+  @keyframes beamspin{from{transform:rotate(-16deg);} to{transform:rotate(16deg);}}
+  #beam{transform-origin:318px 218px; animation:beamspin 9s ease-in-out infinite alternate;}
+  @keyframes flicker{0%,100%{opacity:.92;} 42%{opacity:1;} 58%{opacity:.8;} 71%{opacity:.97;}}
+  #lampglow{animation:flicker 3.4s infinite;}
+  @keyframes wavebob{0%,100%{transform:translateY(0);} 50%{transform:translateY(4px);}}
+  .waves{animation:wavebob 5s ease-in-out infinite;}
+  @keyframes twinkle{0%,100%{opacity:.35;} 50%{opacity:1;}}
+  .star{animation:twinkle 2.8s infinite;}
+  @keyframes sway{0%,100%{transform:rotate(-2.2deg);} 50%{transform:rotate(2.2deg);}}
+  #hanglamp{transform-origin:640px 0px; animation:sway 7s ease-in-out infinite;}
+  @keyframes dust{0%{transform:translateY(0);opacity:0;} 15%{opacity:.7;} 85%{opacity:.5;} 100%{transform:translateY(46px);opacity:0;}}
+  .dust{animation:dust 11s linear infinite;}
+
+  #tooltip{position:absolute; pointer-events:none; background:rgba(8,18,30,.92); border:1px solid var(--brass);
+           color:var(--brass2); font-family:'Trebuchet MS',Verdana,sans-serif; font-size:13px; letter-spacing:.06em;
+           padding:5px 11px; border-radius:999px; transform:translate(-50%,-150%); opacity:0; transition:opacity .15s; white-space:nowrap; z-index:5;}
+  #toast{position:absolute; left:50%; bottom:18px; transform:translate(-50%,12px); max-width:86%;
+         background:rgba(8,18,30,.94); border:1px solid #41688a; border-left:4px solid var(--brass);
+         color:#eaf2f2; font-size:clamp(14px,1.7vw,17.5px); line-height:1.45; padding:11px 18px; border-radius:10px;
+         opacity:0; transition:all .25s; pointer-events:none; z-index:6; text-align:center;
+         box-shadow:0 10px 30px rgba(0,0,0,.5);}
+  #toast.show{opacity:1; transform:translate(-50%,0);}
+  #toast.bad{border-left-color:var(--bad);}
+  #toast.good{border-left-color:var(--good);}
+
+  /* inventory */
+  #invbar{width:var(--w); margin-top:12px; display:flex; align-items:stretch; gap:12px;}
+  #invlabel{display:flex; align-items:center; font-family:'Trebuchet MS',Verdana,sans-serif; font-size:11px;
+            letter-spacing:.3em; color:#9fc3cf; padding:0 2px;}
+  #inventory{flex:1; display:flex; gap:10px; background:rgba(10,24,38,.72); border:1px solid #33506b;
+             border-radius:12px; padding:9px 12px; min-height:76px; align-items:center;}
+  .slot{width:92px; height:58px; border:1.5px dashed #3d5f7d; border-radius:10px; display:flex; flex-direction:column;
+        align-items:center; justify-content:center; gap:2px; color:#7fa3b5; font-family:'Trebuchet MS',Verdana,sans-serif;
+        font-size:10.5px; letter-spacing:.05em; background:rgba(255,255,255,.02);}
+  .slot.filled{border:1.5px solid var(--brass); color:var(--paper); cursor:pointer; background:linear-gradient(180deg,#1d3a52,#122636);}
+  .slot.filled:hover{border-color:var(--brass2);}
+  .slot.selected{outline:2px solid var(--glow); box-shadow:0 0 16px rgba(255,217,138,.45); background:linear-gradient(180deg,#2c4f6e,#18334a);}
+  .slot svg{width:30px; height:30px;}
+  #invhint{align-self:center; font-size:13.5px; color:#b9d2dc; max-width:300px; line-height:1.4; font-style:italic;}
+
+  /* modal close-ups */
+  #overlay{position:fixed; inset:0; background:rgba(4,10,18,.72); backdrop-filter:blur(3px);
+           display:none; align-items:center; justify-content:center; z-index:20; padding:18px;}
+  #overlay.show{display:flex;}
+  .card{width:min(680px,100%); max-height:92vh; overflow:auto; background:linear-gradient(180deg,#1a344c,#10233a);
+        border:1px solid var(--brass); border-radius:16px; padding:26px 30px 24px; position:relative;
+        box-shadow:0 30px 80px rgba(0,0,0,.7);}
+  .card h2{font-variant:small-caps; letter-spacing:.05em; color:var(--brass2); font-size:27px; margin-bottom:6px; padding-right:40px;}
+  .card p{font-size:16.5px; line-height:1.55; color:#e8eef0; margin:8px 0;}
+  .card .flavour{font-style:italic; color:#b9d2dc;}
+  .closebtn{position:absolute; top:14px; right:14px; width:36px; height:36px; border-radius:50%;
+            background:#0e2233; border:1px solid #41688a; color:var(--paper); font-size:17px; line-height:1;}
+  .closebtn:hover{border-color:var(--bad); color:#ffb3a3;}
+  .paper{background:linear-gradient(180deg,#f6ead0,#ecd9ae); color:#3a2c18; border-radius:6px; padding:18px 22px;
+         margin:14px 0; box-shadow:inset 0 0 40px rgba(150,110,50,.35), 0 6px 18px rgba(0,0,0,.4);
+         font-family:'Courier New',monospace; font-size:16px; line-height:1.65;}
+  .paper .hl{background:rgba(201,164,92,.45); padding:0 4px; border-radius:3px; font-weight:bold;}
+  .paper h3{font-family:Georgia,serif; letter-spacing:.18em; font-size:15px; text-align:center; margin-bottom:8px; color:#5a431f;}
+  .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;}
+  .actbtn{background:linear-gradient(180deg,#c9a45c,#9a7a3c); color:#241a08; border:1px solid #e8c987;
+          border-radius:10px; padding:11px 20px; font-size:15px; font-weight:bold; letter-spacing:.04em;}
+  .actbtn:hover{filter:brightness(1.1);}
+  .actbtn.ghost{background:transparent; color:var(--paper); border:1px solid #41688a; font-weight:normal;}
+  .actbtn:disabled{opacity:.45; cursor:default; filter:none;}
+
+  /* keypad */
+  .keypadwrap{display:flex; gap:26px; align-items:center; justify-content:center; margin:16px 0 6px; flex-wrap:wrap;}
+  .display{font-family:'Courier New',monospace; font-size:42px; letter-spacing:.35em; background:#08131f;
+           border:2px solid var(--brass); border-radius:10px; padding:8px 18px 8px 28px; color:var(--glow);
+           min-width:230px; text-align:center; text-shadow:0 0 14px rgba(255,217,138,.8);}
+  .display.err{color:#ff9a86; border-color:var(--bad);}
+  .display.ok{color:#a5e8a5; border-color:var(--good);}
+  .keys{display:grid; grid-template-columns:repeat(3,64px); gap:9px;}
+  .key{height:54px; font-size:21px; border-radius:10px; border:1px solid #41688a; color:var(--paper);
+       background:linear-gradient(180deg,#23445f,#142c42); font-family:'Trebuchet MS',Verdana,sans-serif;}
+  .key:hover{border-color:var(--brass2); color:var(--brass2);}
+  .key:active{transform:translateY(1px);}
+
+  /* safe dials */
+  .dials{display:flex; gap:22px; justify-content:center; margin:18px 0 8px;}
+  .dial{text-align:center;}
+  .dial .wheel{width:104px; height:104px; border-radius:50%; border:3px solid var(--brass);
+       background:radial-gradient(circle at 35% 30%, #2c4f6e, #122636 70%); display:flex; align-items:center; justify-content:center;
+       cursor:pointer; box-shadow:0 10px 24px rgba(0,0,0,.5), inset 0 0 0 6px rgba(201,164,92,.15);}
+  .dial .wheel:hover{border-color:var(--brass2);}
+  .dial .wheel svg{width:56px; height:56px;}
+  .dial .cap{font-family:'Trebuchet MS',Verdana,sans-serif; font-size:12px; letter-spacing:.24em; color:#9fc3cf; margin-top:9px;}
+  .dial .arrows{display:flex; justify-content:center; gap:8px; margin-top:6px;}
+  .dial .arrows button{width:34px; height:28px; border-radius:7px; border:1px solid #41688a; background:#142c42; color:var(--paper); font-size:14px;}
+  .dial .arrows button:hover{border-color:var(--brass2); color:var(--brass2);}
+
+  /* win */
+  #win{position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; padding:18px;
+       background:linear-gradient(180deg, rgba(255,170,80,.20), rgba(10,25,45,.55) 60%, rgba(6,13,22,.9));}
+  #win.show{display:flex;}
+  .wincard{text-align:center; width:min(640px,100%); background:rgba(10,24,38,.92); border:1px solid var(--brass);
+           border-radius:18px; padding:38px 40px 32px; box-shadow:0 30px 90px rgba(0,0,0,.75);}
+  .wincard h2{font-size:42px; font-variant:small-caps; letter-spacing:.06em; color:var(--brass2);}
+  .wincard p{font-size:17.5px; line-height:1.6; color:#e8eef0; margin:12px 0;}
+  .stats{display:flex; gap:12px; justify-content:center; margin:20px 0 6px; flex-wrap:wrap;}
+  .stat{background:#122636; border:1px solid #33506b; border-radius:12px; padding:12px 20px; min-width:120px;}
+  .stat b{display:block; font-size:24px; color:var(--glow); font-family:'Trebuchet MS',Verdana,sans-serif;}
+  .stat span{font-size:11px; letter-spacing:.22em; color:#9fc3cf; font-family:'Trebuchet MS',Verdana,sans-serif;}
+  footer{width:var(--w); text-align:center; color:#6d8fa3; font-size:12.5px; margin-top:12px;
+         font-family:'Trebuchet MS',Verdana,sans-serif; letter-spacing:.05em;}
+  @media (max-width:760px){ #invhint{display:none;} .slot{width:72px;} header{flex-direction:column; align-items:flex-start;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Keeper's Last Watch<small>AN ESCAPE ROOM IN ONE ROOM</small></h1>
+  <div class="hud">
+    <div class="locks" title="Locks opened"><span class="lbl">LOCKS</span>
+      <div class="pip" id="pip1"></div><div class="pip" id="pip2"></div><div class="pip" id="pip3"></div>
+    </div>
+    <div class="clockbox" id="timer">00:00</div>
+    <button class="hudbtn" id="hintBtn">Hint</button>
+    <button class="hudbtn" id="soundBtn">Sound: on</button>
+    <button class="hudbtn" id="resetBtn">Reset</button>
+  </div>
+</header>
+
+<div id="stage">
+  <svg id="scene" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A lighthouse keeper's watch room at night">
+    <defs>
+      <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#274b63"/><stop offset=".55" stop-color="#1b364e"/><stop offset="1" stop-color="#122636"/>
+      </linearGradient>
+      <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#5a4230"/><stop offset="1" stop-color="#2e2015"/>
+      </linearGradient>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0a1c33"/><stop offset=".6" stop-color="#123453"/><stop offset="1" stop-color="#1d5a6b"/>
+      </linearGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#175263"/><stop offset="1" stop-color="#0a2e42"/>
+      </linearGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#7a5636"/><stop offset="1" stop-color="#4c331e"/>
+      </linearGradient>
+      <linearGradient id="woodDark" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#5d4027"/><stop offset="1" stop-color="#38250f"/>
+      </linearGradient>
+      <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#ffe9b0" stop-opacity=".95"/><stop offset=".35" stop-color="#ffd98a" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="vign" cx=".5" cy=".42" r=".85">
+        <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/>
+      </radialGradient>
+      <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fff3c4" stop-opacity=".85"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/>
+      </linearGradient>
+      <pattern id="stone" width="120" height="46" patternUnits="userSpaceOnUse">
+        <rect width="120" height="46" fill="none"/>
+        <path d="M0 45 H120 M0 22 H120 M60 0 V22 M20 22 V45 M95 22 V45" stroke="#0d2033" stroke-width="2.4" opacity=".55"/>
+        <path d="M0 43.5 H120 M0 20.5 H120" stroke="#3d6584" stroke-width="1" opacity=".35"/>
+      </pattern>
+      <clipPath id="winClip"><path d="M86 428 V196 Q86 76 216 76 Q346 76 346 196 V428 Z"/></clipPath>
+    </defs>
+
+    <!-- room shell -->
+    <rect x="0" y="0" width="1280" height="560" fill="url(#wall)"/>
+    <rect x="0" y="0" width="1280" height="560" fill="url(#stone)"/>
+    <polygon points="0,560 1280,560 1280,720 0,720" fill="url(#floor)"/>
+    <g stroke="#241708" stroke-width="2" opacity=".6">
+      <path d="M120 560 L40 720 M330 560 L290 720 M540 560 L540 720 M750 560 L790 720 M960 560 L1040 720 M1150 560 L1260 720"/>
+      <path d="M0 600 H1280 M0 652 H1280" opacity=".5"/>
+    </g>
+    <rect x="0" y="548" width="1280" height="14" fill="#0d2033"/>
+    <!-- rug -->
+    <ellipse cx="620" cy="664" rx="330" ry="46" fill="#5e2f35"/>
+    <ellipse cx="620" cy="664" rx="296" ry="37" fill="none" stroke="#c9a45c" stroke-width="3" opacity=".65"/>
+    <ellipse cx="620" cy="664" rx="210" ry="25" fill="none" stroke="#8a4a4a" stroke-width="8" opacity=".7"/>
+
+    <!-- arched window, sea, distant lighthouse -->
+    <g>
+      <path d="M70 444 V196 Q70 58 216 58 Q362 58 362 196 V444 Z" fill="#0a1a2a"/>
+      <g clip-path="url(#winClip)">
+        <rect x="70" y="58" width="292" height="386" fill="url(#sky)"/>
+        <circle cx="292" cy="128" r="27" fill="#f4ead0"/>
+        <circle cx="281" cy="120" r="24" fill="#123453" opacity=".28"/>
+        <g fill="#fff">
+          <circle class="star" cx="120" cy="110" r="2.2"/><circle class="star" cx="170" cy="86" r="1.7" style="animation-delay:.7s"/>
+          <circle class="star" cx="226" cy="130" r="2" style="animation-delay:1.3s"/><circle class="star" cx="140" cy="170" r="1.6" style="animation-delay:.4s"/>
+          <circle class="star" cx="320" cy="190" r="1.8" style="animation-delay:1.8s"/><circle class="star" cx="205" cy="200" r="1.5" style="animation-delay:2.2s"/>
+        </g>
+        <rect x="70" y="318" width="292" height="126" fill="url(#sea)"/>
+        <g class="waves" stroke="#bfe6ea" stroke-width="2.4" fill="none" opacity=".55" stroke-linecap="round">
+          <path d="M86 344 q18 -8 36 0 t36 0 t36 0"/><path d="M190 376 q18 -8 36 0 t36 0 t36 0"/>
+          <path d="M96 406 q18 -8 36 0 t36 0"/><path d="M250 420 q18 -8 36 0 t36 0"/>
+        </g>
+        <path d="M258 318 L286 252 L306 252 L330 318 Z" fill="#0c2236"/>
+        <path d="M282 318 L292 252 L300 252 L308 318 Z" fill="#e8ddc2" opacity=".85"/>
+        <rect x="284" y="230" width="24" height="24" rx="3" fill="#122636" stroke="#c9a45c" stroke-width="2"/>
+        <circle cx="296" cy="242" r="7" fill="#ffe9b0"/>
+        <polygon id="beam" points="296,242 84,196 84,262" fill="url(#beamGrad)" opacity=".55"/>
+        <path d="M240 330 q56 -16 112 0 l-10 14 h-92 Z" fill="#081826"/>
+      </g>
+      <path d="M86 428 V196 Q86 76 216 76 Q346 76 346 196 V428" fill="none" stroke="#6b4a2a" stroke-width="14"/>
+      <path d="M216 76 V428 M86 250 H346 M86 348 H346" stroke="#54381e" stroke-width="9"/>
+      <rect x="58" y="436" width="316" height="16" rx="4" fill="url(#wood)"/>
+    </g>
+
+    <!-- tide chart (clue in plain sight) -->
+    <g class="hotspot" data-act="chart" data-label="Tide chart" tabindex="0" role="button" aria-label="Examine the tide chart">
+      <rect x="392" y="74" width="158" height="196" rx="6" fill="#3a2a16"/>
+      <rect x="402" y="84" width="138" height="176" fill="#efe0ba"/>
+      <text x="471" y="112" text-anchor="middle" font-family="Georgia,serif" font-size="16" letter-spacing="3" fill="#5a431f">TIDES</text>
+      <g stroke="#b39b62" stroke-width="1.6"><path d="M414 126 H528 M414 152 H528 M414 178 H528 M414 204 H528 M414 230 H528"/></g>
+      <g font-family="Courier New,monospace" font-size="15" fill="#4a3a20">
+        <text x="418" y="146">LOW&nbsp;&nbsp;22:51</text><text x="418" y="172">HIGH&nbsp;04:17</text>
+        <text x="418" y="198">LOW&nbsp;&nbsp;10:03</text><text x="418" y="224">HIGH&nbsp;16:44</text>
+      </g>
+      <rect x="412" y="156" width="118" height="24" fill="none" stroke="#b3543e" stroke-width="2.6" rx="12" transform="rotate(-1.5 471 168)"/>
+      <text x="471" y="252" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="#7a5c28">the desk remembers the tide</text>
+      <rect class="halo" x="386" y="68" width="170" height="208" rx="10"/>
+      <circle class="dot" cx="540" cy="82" r="6"/>
+    </g>
+
+    <!-- clock -->
+    <g class="hotspot" data-act="clock" data-label="Stopped clock" tabindex="0" role="button" aria-label="Examine the clock">
+      <circle cx="626" cy="150" r="58" fill="#3a2a16"/><circle cx="626" cy="150" r="49" fill="#f2e4c4"/>
+      <g stroke="#5a431f" stroke-width="3" stroke-linecap="round">
+        <path d="M626 106 V116 M626 184 V194 M582 150 H592 M660 150 H670"/>
+      </g>
+      <path d="M626 150 L626 118 M626 150 L652 164" stroke="#26343f" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="626" cy="150" r="5.5" fill="#c9a45c"/>
+      <text x="626" y="232" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="13" fill="#9fc3cf">stopped at 4:17</text>
+      <circle class="halo" cx="626" cy="150" r="64"/>
+      <circle class="dot" cx="676" cy="102" r="6"/>
+    </g>
+
+    <!-- star chart -->
+    <g class="hotspot" data-act="stars" data-label="Star chart" tabindex="0" role="button" aria-label="Examine the star chart">
+      <rect x="700" y="70" width="172" height="196" rx="6" fill="#3a2a16"/>
+      <rect x="710" y="80" width="152" height="176" fill="#10283f"/>
+      <text x="786" y="106" text-anchor="middle" font-family="Georgia,serif" font-size="14" letter-spacing="3" fill="#c9a45c">NIGHT SKY</text>
+      <g stroke="#7fa3b5" stroke-width="1.4" opacity=".8" fill="none"><path d="M736 150 L786 128 L832 156 M786 128 L800 196 M736 150 L764 214 L832 156"/></g>
+      <path d="M786 112 l4.5 11 11.5 1 -8.7 7.6 2.8 11.4 -10.1 -6.2 -10.1 6.2 2.8 -11.4 -8.7 -7.6 11.5 -1 Z" fill="#ffe9b0"/>
+      <path d="M748 196 a15 15 0 1 0 10 26 a12 12 0 1 1 -10 -26Z" fill="#dfe9ee"/>
+      <path d="M726 226 q12 -10 24 0 q12 10 24 0" fill="none" stroke="#7fd4de" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#fff"><circle cx="736" cy="150" r="3"/><circle cx="832" cy="156" r="3"/><circle cx="800" cy="196" r="2.6"/><circle cx="764" cy="214" r="2.4"/></g>
+      <text x="786" y="250" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="12" fill="#9fc3cf">brightest first, keeper</text>
+      <rect class="halo" x="694" y="64" width="184" height="208" rx="10"/>
+      <circle class="dot" cx="862" cy="78" r="6"/>
+    </g>
+
+    <!-- bookshelf -->
+    <g class="hotspot" data-act="shelf" data-label="Bookshelf" tabindex="0" role="button" aria-label="Examine the bookshelf">
+      <rect x="896" y="84" width="168" height="386" fill="url(#woodDark)"/>
+      <rect x="908" y="96" width="144" height="362" fill="#241708"/>
+      <g>
+        <rect x="916" y="128" width="20" height="66" fill="#7a3b3b"/><rect x="938" y="120" width="17" height="74" fill="#2e5a6b"/>
+        <rect x="957" y="132" width="22" height="62" fill="#8a6d2f"/><rect x="981" y="124" width="16" height="70" fill="#4a5d3a"/>
+        <rect x="999" y="136" width="20" height="58" fill="#5e3a5e"/><rect x="1021" y="126" width="17" height="68" fill="#94502e"/>
+        <rect x="908" y="194" width="144" height="10" fill="url(#wood)"/>
+        <rect x="918" y="228" width="18" height="62" fill="#2e5a6b"/><rect x="938" y="238" width="24" height="52" fill="#7a3b3b"/>
+        <rect x="984" y="222" width="17" height="68" fill="#c9a45c"/><rect x="1003" y="234" width="20" height="56" fill="#33506b"/>
+        <circle cx="1032" cy="262" r="17" fill="none" stroke="#c9a45c" stroke-width="4"/>
+        <path d="M1020 262 h24 M1032 250 v24" stroke="#c9a45c" stroke-width="3"/>
+        <rect x="908" y="290" width="144" height="10" fill="url(#wood)"/>
+        <rect x="920" y="330" width="52" height="40" rx="4" fill="#5d4027"/><rect x="920" y="330" width="52" height="12" fill="#7a5636"/>
+        <path d="M990 372 v-34 a14 14 0 0 1 28 0 v34 Z" fill="#2e7d86" opacity=".85"/>
+        <rect x="1000" y="318" width="8" height="16" fill="#c9a45c"/>
+        <rect x="908" y="386" width="144" height="10" fill="url(#wood)"/>
+        <rect x="918" y="412" width="21" height="46" fill="#4a5d3a"/><rect x="941" y="406" width="17" height="52" fill="#94502e"/>
+        <rect x="960" y="416" width="23" height="42" fill="#33506b"/><rect x="1006" y="410" width="34" height="48" rx="3" fill="#6b4a2a"/>
+        <circle cx="1023" cy="434" r="9" fill="none" stroke="#e8c987" stroke-width="3"/>
+      </g>
+      <rect class="halo" x="890" y="78" width="180" height="398" rx="10"/>
+      <circle class="dot" cx="1054" cy="92" r="6"/>
+    </g>
+
+    <!-- safe -->
+    <g class="hotspot" data-act="safe" data-label="Iron safe" tabindex="0" role="button" aria-label="Examine the iron safe">
+      <rect x="902" y="492" width="152" height="128" rx="10" fill="#26343f" stroke="#101c28" stroke-width="4"/>
+      <rect x="916" y="506" width="124" height="100" rx="8" fill="#31465a" stroke="#c9a45c" stroke-width="2" opacity=".95"/>
+      <g id="safeDialsMini" fill="#e8c987">
+        <circle cx="946" cy="548" r="12" fill="#122636" stroke="#c9a45c" stroke-width="2.5"/>
+        <circle cx="978" cy="548" r="12" fill="#122636" stroke="#c9a45c" stroke-width="2.5"/>
+        <circle cx="1010" cy="548" r="12" fill="#122636" stroke="#c9a45c" stroke-width="2.5"/>
+        <text x="978" y="590" text-anchor="middle" font-family="Georgia,serif" font-size="12" letter-spacing="2" fill="#9fc3cf">THREE SIGNS</text>
+      </g>
+      <g id="safeOpen" style="display:none">
+        <rect x="916" y="506" width="124" height="100" rx="8" fill="#0a1622"/>
+        <rect x="916" y="506" width="34" height="100" rx="8" fill="#3d5a73" transform="skewY(4)"/>
+        <circle cx="984" cy="556" r="20" fill="url(#glow)"/>
+      </g>
+      <rect class="halo" x="896" y="486" width="164" height="140" rx="12"/>
+      <circle class="dot" cx="1044" cy="500" r="6"/>
+    </g>
+
+    <!-- telescope -->
+    <g class="hotspot" data-act="scope" data-label="Telescope" tabindex="0" role="button" aria-label="Look through the telescope">
+      <path d="M330 470 L452 396 L470 424 L356 506 Z" fill="#8a6d2f"/>
+      <path d="M330 470 L452 396 L458 406 L340 484 Z" fill="#c9a45c"/>
+      <ellipse cx="461" cy="410" rx="12" ry="17" fill="#122636" stroke="#e8c987" stroke-width="3" transform="rotate(38 461 410)"/>
+      <path d="M392 486 L352 612 M392 486 L438 612 M392 486 L396 612" stroke="#4c331e" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="392" cy="486" r="11" fill="#c9a45c"/>
+      <rect class="halo" x="318" y="384" width="168" height="238" rx="12"/>
+      <circle class="dot" cx="476" cy="394" r="6"/>
+    </g>
+
+    <!-- desk with keypad drawer -->
+    <g>
+      <rect x="486" y="448" width="330" height="26" rx="5" fill="url(#wood)"/>
+      <rect x="500" y="474" width="302" height="128" fill="url(#woodDark)"/>
+      <rect x="516" y="490" width="128" height="96" rx="5" fill="#4c331e" stroke="#2e2015" stroke-width="3"/>
+      <rect x="658" y="490" width="128" height="96" rx="5" fill="#4c331e" stroke="#2e2015" stroke-width="3"/>
+      <g id="drawerFront">
+        <rect x="528" y="502" width="104" height="10" rx="5" fill="#2e2015"/>
+        <circle cx="580" cy="544" r="9" fill="none" stroke="#c9a45c" stroke-width="4"/>
+      </g>
+      <g id="drawerOpen" style="display:none">
+        <polygon points="516,560 644,560 664,600 496,600" fill="#6b4a2a"/>
+        <polygon points="524,566 636,566 648,592 512,592" fill="#241708"/>
+        <circle cx="580" cy="578" r="16" fill="url(#glow)"/>
+      </g>
+      <!-- logbook + mug on desk -->
+      <g transform="rotate(-4 700 440)">
+        <rect x="648" y="420" width="104" height="30" rx="3" fill="#efe0ba"/>
+        <path d="M700 420 V450" stroke="#b39b62" stroke-width="2"/>
+        <g stroke="#8a6d2f" stroke-width="2"><path d="M658 430 h32 M658 439 h32 M710 430 h32 M710 439 h32"/></g>
+      </g>
+      <path d="M772 424 h30 v24 a6 6 0 0 1 -6 6 h-18 a6 6 0 0 1 -6 -6 Z" fill="#7a3b3b"/>
+      <path d="M802 430 q16 4 0 16" fill="none" stroke="#7a3b3b" stroke-width="5"/>
+      <path d="M782 416 q4 -8 0 -14 M794 416 q4 -8 0 -14" stroke="#cfe6ee" stroke-width="2.4" fill="none" opacity=".7" stroke-linecap="round"/>
+    </g>
+    <g class="hotspot" data-act="desk" data-label="Desk drawer · keypad" tabindex="0" role="button" aria-label="Examine the desk drawer and its keypad">
+      <rect x="660" y="500" width="116" height="76" rx="8" fill="#122636" stroke="#c9a45c" stroke-width="2.4"/>
+      <rect x="672" y="510" width="92" height="24" rx="4" fill="#08131f"/>
+      <text id="miniDisplay" x="718" y="528" text-anchor="middle" font-family="Courier New,monospace" font-size="17" letter-spacing="4" fill="#ffd98a">····</text>
+      <g fill="#33506b">
+        <circle cx="690" cy="550" r="7"/><circle cx="718" cy="550" r="7"/><circle cx="746" cy="550" r="7"/>
+        <circle cx="690" cy="568" r="7"/><circle cx="718" cy="568" r="7"/><circle cx="746" cy="568" r="7"/>
+      </g>
+      <rect class="halo" x="492" y="440" width="332" height="170" rx="12"/>
+      <circle class="dot" cx="814" cy="450" r="6"/>
+    </g>
+    <!-- desk lamp -->
+    <g class="hotspot" data-act="lamp" data-label="Oil lamp" tabindex="0" role="button" aria-label="Examine the oil lamp">
+      <circle id="lampglow" cx="548" cy="392" r="118" fill="url(#glow)"/>
+      <path d="M548 448 v-34" stroke="#8a6d2f" stroke-width="7"/>
+      <path d="M522 448 h52 l-8 -12 h-36 Z" fill="#8a6d2f"/>
+      <path d="M530 414 q18 -44 36 0 q-6 10 -18 10 q-12 0 -18 -10Z" fill="#ffe9b0" opacity=".92"/>
+      <path d="M548 376 q9 16 0 30 q-9 -14 0 -30Z" fill="#ffb84d"/>
+      <path d="M524 414 a24 30 0 0 1 48 0" fill="none" stroke="#c9a45c" stroke-width="3"/>
+      <rect class="halo" x="500" y="356" width="96" height="98" rx="12"/>
+      <circle class="dot" cx="588" cy="364" r="6"/>
+    </g>
+
+    <!-- door with gear mechanism -->
+    <g class="hotspot" data-act="door" data-label="Iron door" tabindex="0" role="button" aria-label="Examine the iron door">
+      <rect x="1092" y="96" width="164" height="524" rx="10" fill="#26343f"/>
+      <rect x="1106" y="110" width="136" height="496" rx="8" fill="#31465a" stroke="#101c28" stroke-width="4"/>
+      <g stroke="#22364a" stroke-width="5"><path d="M1106 250 H1242 M1106 470 H1242"/></g>
+      <circle cx="1174" cy="196" r="42" fill="#0e2c42" stroke="#c9a45c" stroke-width="6"/>
+      <circle cx="1160" cy="184" r="9" fill="#f4ead0" opacity=".9"/>
+      <path d="M1140 222 q16 -9 32 0 q16 9 32 0" fill="none" stroke="#7fd4de" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#101c28">
+        <circle cx="1122" cy="128" r="5"/><circle cx="1226" cy="128" r="5"/><circle cx="1122" cy="588" r="5"/><circle cx="1226" cy="588" r="5"/>
+      </g>
+      <!-- gear socket + keyhole + lever -->
+      <circle cx="1174" cy="352" r="40" fill="#122636" stroke="#c9a45c" stroke-width="3" stroke-dasharray="7 6"/>
+      <g id="gearPlaced" style="display:none"></g>
+      <text id="gearHint" x="1174" y="412" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="13" fill="#9fc3cf">a gear is missing</text>
+      <circle cx="1174" cy="452" r="13" fill="#0a1622" stroke="#c9a45c" stroke-width="3"/>
+      <path d="M1174 458 l-6 22 h12 Z" fill="#0a1622"/>
+      <path id="lever" d="M1216 520 L1216 462" stroke="#c9a45c" stroke-width="8" stroke-linecap="round"/>
+      <circle id="leverKnob" cx="1216" cy="456" r="12" fill="#b3543e" stroke="#7a2f22" stroke-width="3"/>
+      <text x="1174" y="556" text-anchor="middle" font-family="Georgia,serif" font-size="13" letter-spacing="3" fill="#9fc3cf">TO THE STAIRS</text>
+      <rect class="halo" x="1086" y="90" width="176" height="536" rx="12"/>
+      <circle class="dot" cx="1252" cy="100" r="6"/>
+    </g>
+
+    <!-- dust motes in the lamplight -->
+    <g fill="#ffe9b0">
+      <circle class="dust" cx="560" cy="300" r="2.2"/><circle class="dust" cx="700" cy="260" r="1.8" style="animation-delay:3s"/>
+      <circle class="dust" cx="470" cy="340" r="1.6" style="animation-delay:6s"/><circle class="dust" cx="820" cy="320" r="2" style="animation-delay:8s"/>
+    </g>
+
+    <!-- cat on the rug -->
+    <g class="hotspot" data-act="cat" data-label="Ship's cat" tabindex="0" role="button" aria-label="Pet the cat">
+      <ellipse cx="872" cy="664" rx="52" ry="20" fill="#16283c"/>
+      <circle cx="918" cy="646" r="19" fill="#16283c"/>
+      <path d="M904 634 l-4 -16 l14 8 M926 632 l6 -15 l9 13" fill="#16283c"/>
+      <path d="M824 660 q-34 4 -40 -18" fill="none" stroke="#16283c" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="912" cy="644" r="2.6" fill="#ffd98a"/><circle cx="926" cy="644" r="2.6" fill="#ffd98a"/>
+      <rect class="halo" x="772" y="606" width="168" height="86" rx="14"/>
+      <circle class="dot" cx="930" cy="614" r="6"/>
+    </g>
+
+    <rect x="0" y="0" width="1280" height="720" fill="url(#vign)" pointer-events="none"/>
+  </svg>
+  <div id="tooltip"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<div id="invbar">
+  <div id="invlabel">INVENTORY</div>
+  <div id="inventory"></div>
+  <div id="invhint">Click things in the room to examine them. Select an item, then click where to use it.</div>
+</div>
+
+<div id="overlay"><div class="card" id="card"></div></div>
+
+<div id="win">
+  <div class="wincard">
+    <h2>Dawn, and the door swings open</h2>
+    <p>The gear turns, the key bites, and the great iron door sighs aside. Cold stairwell air,
+       gulls crying somewhere above, and the first grey light of morning on the water.
+       The keeper's watch is over — yours begins with breakfast.</p>
+    <div class="stats">
+      <div class="stat"><b id="winTime">00:00</b><span>TIME</span></div>
+      <div class="stat"><b id="winMoves">0</b><span>ACTIONS</span></div>
+      <div class="stat"><b id="winHints">0</b><span>HINTS USED</span></div>
+    </div>
+    <div class="actions" style="justify-content:center">
+      <button class="actbtn" id="againBtn">Play again</button>
+    </div>
+  </div>
+</div>
+
+<footer>Mouse or touch to explore · Esc closes a close-up · number keys work on the keypad · a complete escape in one room</footer>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const state = {
+  started: Date.now(), moves: 0, hints: 0, sound: true, won: false,
+  drawerOpen: false, safeOpen: false, gearPlaced: false, keyTurned: false,
+  inventory: [], selected: null, code: '', dials: [1, 2, 3], // moon, wave, anchor
+  seenChart: false, seenStars: false,
+};
+const CODE = '0417';
+const SYMBOLS = ['star', 'moon', 'wave', 'anchor', 'flame'];
+const SAFE_COMBO = [0, 1, 2]; // star, moon, wave
+
+const ICONS = {
+  brassKey: '<svg viewBox="0 0 48 48"><circle cx="15" cy="15" r="9" fill="none" stroke="#e8c987" stroke-width="4"/><path d="M21 21 L40 40 M33 33 l7 -3 M38 38 l6 -2" stroke="#e8c987" stroke-width="4.5" stroke-linecap="round"/></svg>',
+  ironGear: '<svg viewBox="0 0 48 48"><g fill="#b9c9d4"><path d="M24 4 l3 7 7-3 -1 8 8 1 -5 6 5 6 -8 1 1 8 -7-3 -3 7 -3-7 -7 3 1-8 -8-1 5-6 -5-6 8-1 -1-8 7 3Z"/></g><circle cx="24" cy="24" r="7.5" fill="#122636"/><circle cx="24" cy="24" r="3" fill="#7fa3b5"/></svg>',
+  star: '<svg viewBox="0 0 48 48"><path d="M24 4 l5.4 13.2 14.2 1.2 -10.8 9.4 3.4 13.8 L24 34.2 11.8 41.6 15.2 27.8 4.4 18.4 18.6 17.2Z" fill="#ffe9b0"/></svg>',
+  moon: '<svg viewBox="0 0 48 48"><path d="M32 5 a19 19 0 1 0 11 30 A15.5 15.5 0 0 1 32 5Z" fill="#dfe9ee"/></svg>',
+  wave: '<svg viewBox="0 0 48 48"><path d="M4 20 q10 -11 20 0 q10 11 20 0 M4 33 q10 -11 20 0 q10 11 20 0" fill="none" stroke="#7fd4de" stroke-width="4.5" stroke-linecap="round"/></svg>',
+  anchor: '<svg viewBox="0 0 48 48"><circle cx="24" cy="9" r="5" fill="none" stroke="#c9a45c" stroke-width="3.5"/><path d="M24 14 V40 M12 22 H36 M8 30 a16 14 0 0 0 32 0 M8 30 l-2 -8 M8 30 l8 -2 M40 30 l2 -8 M40 30 l-8 -2" fill="none" stroke="#c9a45c" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  flame: '<svg viewBox="0 0 48 48"><path d="M24 3 q13 15 13 26 a13 13 0 0 1 -26 0 q0 -8 6 -14 q1 6 5 8 q-2 -11 2 -20Z" fill="#ffb84d"/></svg>',
+};
+const ITEMS = {
+  brassKey: { name: 'Brass key' },
+  ironGear: { name: 'Iron gear' },
+};
+
+/* ---------- sound ---------- */
+let audioCtx = null;
+function beep(freq, dur, type, gain) {
+  if (!state.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain || 0.06, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur || 0.12));
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + (dur || 0.12));
+  } catch (e) { /* sound is optional */ }
+}
+const sndClick = () => beep(660, 0.07, 'triangle', 0.05);
+const sndGood = () => { beep(523, 0.14, 'sine', 0.07); setTimeout(() => beep(784, 0.2, 'sine', 0.07), 110); };
+const sndBad = () => beep(170, 0.22, 'sawtooth', 0.045);
+const sndClunk = () => beep(110, 0.3, 'square', 0.06);
+
+/* ---------- helpers ---------- */
+let toastTimer = null;
+function toast(msg, kind) {
+  const t = $('#toast'); t.textContent = msg;
+  t.className = 'show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 4200);
+}
+function move() { state.moves++; }
+function fmtTime(ms) {
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+setInterval(() => { if (!state.won) $('#timer').textContent = fmtTime(Date.now() - state.started); }, 500);
+
+function renderInventory() {
+  const inv = $('#inventory'); inv.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const id = state.inventory[i];
+    const d = document.createElement('div');
+    if (id) {
+      d.className = 'slot filled' + (state.selected === id ? ' selected' : '');
+      d.innerHTML = ICONS[id] + '<span>' + ITEMS[id].name + '</span>';
+      d.title = 'Select the ' + ITEMS[id].name + ', then click where to use it';
+      d.onclick = () => {
+        state.selected = state.selected === id ? null : id; sndClick(); renderInventory();
+        if (state.selected) toast(ITEMS[id].name + ' selected — now click where to use it.');
+      };
+    } else {
+      d.className = 'slot'; d.innerHTML = '<span>empty</span>';
+    }
+    inv.appendChild(d);
+  }
+}
+function give(id) {
+  if (!state.inventory.includes(id)) state.inventory.push(id);
+  renderInventory();
+}
+function take(id) {
+  state.inventory = state.inventory.filter(x => x !== id);
+  if (state.selected === id) state.selected = null;
+  renderInventory();
+}
+function setPips() {
+  $('#pip1').className = 'pip' + (state.drawerOpen ? ' open' : '');
+  $('#pip2').className = 'pip' + (state.safeOpen ? ' open' : '');
+  $('#pip3').className = 'pip' + (state.keyTurned ? ' open' : '');
+}
+
+/* ---------- modal ---------- */
+function openCard(html) {
+  $('#card').innerHTML = '<button class="closebtn" id="closeCard" aria-label="Close">✕</button>' + html;
+  $('#overlay').classList.add('show');
+  $('#closeCard').onclick = closeCard;
+}
+function closeCard() { $('#overlay').classList.remove('show'); }
+$('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closeCard(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeCard();
+  if ($('#overlay').classList.contains('show') && $('#keyDisplay')) {
+    if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+    if (e.key === 'Backspace') pressKey('del');
+    if (e.key === 'Enter') pressKey('enter');
+  }
+});
+
+/* ---------- close-ups ---------- */
+function showChart() {
+  state.seenChart = true; move(); sndClick();
+  openCard(`<h2>The tide chart</h2>
+    <p class="flavour">Pinned beside the window, yellowed by lamplight. One row is circled in red pencil,
+    and beneath it the keeper has written a reminder to himself.</p>
+    <div class="paper"><h3>TIDE TABLE — THIS WEEK</h3>
+      LOW&nbsp;&nbsp;WATER&nbsp;&nbsp;22:51<br>
+      <span class="hl">HIGH WATER&nbsp;&nbsp;04:17</span><br>
+      LOW&nbsp;&nbsp;WATER&nbsp;&nbsp;10:03<br>
+      HIGH WATER&nbsp;&nbsp;16:44<br><br>
+      <i>the desk remembers the tide</i>
+    </div>
+    <p>Four digits, hiding in plain sight on the wall.</p>
+    <div class="actions"><button class="actbtn" onclick="closeCard();showDesk()">Go to the desk drawer</button>
+    <button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+}
+function showStars() {
+  state.seenStars = true; move(); sndClick();
+  openCard(`<h2>The star chart</h2>
+    <p class="flavour">Hand-drawn, careful as a prayer. Three signs are inked larger than the rest,
+    and a verse runs along the bottom edge.</p>
+    <div class="paper"><h3>THE KEEPER'S THREE SIGNS</h3>
+      First the <span class="hl">star</span> that never moves, by which he steered.<br>
+      Then the <span class="hl">moon</span> that pulls the tide behind it.<br>
+      Last the <span class="hl">wave</span> that answers, and carries him home.
+    </div>
+    <p>Star, moon, wave. The safe across the room has three sign-dials…</p>
+    <div class="actions"><button class="actbtn" onclick="closeCard();showSafe()">Go to the iron safe</button>
+    <button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+}
+function showClock() {
+  move(); sndClick();
+  openCard(`<h2>The stopped clock</h2>
+    <p class="flavour">Its hands froze at 4:17 — the very minute of high water.
+    The keeper stopped it on purpose, or the sea did.</p>
+    <p>Either way, 0417 feels like a number this room wants remembered.</p>
+    <div class="actions"><button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+}
+function showShelf() {
+  move(); sndClick();
+  openCard(`<h2>The bookshelf</h2>
+    <p class="flavour">Logbooks, almanacs, a brass astrolabe, a bottle of something green and medicinal.
+    One spine is lettered by hand: <i>“On doors, gears, and other stubborn machinery.”</i></p>
+    <p>A pencilled note inside the cover reads: <i>“The stair door wants its gear back before the key will turn.
+    The gear sleeps in the safe, as all sensible gears do.”</i></p>
+    <div class="actions"><button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+}
+function showScope() {
+  move(); sndClick();
+  openCard(`<h2>Through the telescope</h2>
+    <p class="flavour">The neighbouring light sweeps the water, patient as a metronome.
+    No ship is coming. Whatever gets you out of this room is already in it.</p>
+    <div class="actions"><button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+}
+function showLamp() {
+  move(); sndClick();
+  openCard(`<h2>The oil lamp</h2>
+    <p class="flavour">Trimmed, filled, and burning steady. The keeper may be locked out of his own
+    watch room, but he keeps a tidy desk.</p>
+    <div class="actions"><button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+}
+function showCat() {
+  move(); beep(880, 0.16, 'sine', 0.04); setTimeout(() => beep(1174, 0.2, 'sine', 0.035), 130);
+  const lines = [
+    'The ship’s cat opens one eye, judges you, and goes back to sleep. Morale +1.',
+    'Purring. The cat has seen a hundred keepers come and go; you are doing fine.',
+    'The cat stretches toward the safe, then thinks better of it. Cats keep their secrets.',
+  ];
+  toast(lines[Math.floor(Math.random() * lines.length)], 'good');
+}
+
+/* ---------- lock 1: keypad drawer ---------- */
+function showDesk() {
+  move(); sndClick();
+  if (state.drawerOpen) {
+    openCard(`<h2>The desk drawer</h2>
+      <p class="flavour">Open, and empty now but for a smell of cedar and lamp oil.
+      The brass key it held is ${state.inventory.includes('brassKey') ? 'in your pocket' : 'already spent on the door'}.</p>
+      <div class="actions"><button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+    return;
+  }
+  state.code = '';
+  openCard(`<h2>The desk drawer</h2>
+    <p class="flavour">A modern keypad has been bolted, incongruously, to the old oak drawer.
+    Four digits. Somewhere in this room, the keeper has written them down in plain sight.</p>
+    <div class="keypadwrap">
+      <div class="display" id="keyDisplay">····</div>
+      <div class="keys" id="keys"></div>
+    </div>
+    <p style="text-align:center" class="flavour">Type with the mouse, or your number keys. Enter to try the code.</p>`);
+  const keys = $('#keys');
+  ['1','2','3','4','5','6','7','8','9','del','0','enter'].forEach(k => {
+    const b = document.createElement('button');
+    b.className = 'key'; b.textContent = k === 'del' ? '⌫' : k === 'enter' ? '↵' : k;
+    b.setAttribute('aria-label', k);
+    b.onclick = () => pressKey(k);
+    keys.appendChild(b);
+  });
+  renderCode();
+}
+function renderCode(cls) {
+  const d = $('#keyDisplay'); if (!d) return;
+  d.textContent = (state.code + '····').slice(0, 4);
+  d.className = 'display' + (cls ? ' ' + cls : '');
+  $('#miniDisplay').textContent = (state.code + '····').slice(0, 4);
+}
+function pressKey(k) {
+  if (state.drawerOpen) return;
+  if (k === 'del') { state.code = state.code.slice(0, -1); sndClick(); renderCode(); return; }
+  if (k === 'enter') { tryCode(); return; }
+  if (state.code.length >= 4) return;
+  state.code += k; beep(520 + Number(k) * 40, 0.07, 'triangle', 0.05); renderCode();
+  if (state.code.length === 4) setTimeout(tryCode, 260);
+}
+function tryCode() {
+  if (state.code.length < 4) { toast('The keypad wants four digits.', 'bad'); sndBad(); return; }
+  move();
+  if (state.code === CODE) {
+    state.drawerOpen = true; setPips(); sndGood(); setTimeout(sndClunk, 180);
+    $('#drawerFront').style.display = 'none';
+    $('#drawerOpen').style.display = '';
+    renderCode('ok');
+    give('brassKey');
+    setTimeout(() => {
+      openCard(`<h2>Click. The drawer slides open</h2>
+        <p>Inside, on green baize: a heavy <b>brass key</b>, and a torn note in the keeper's hand.</p>
+        <div class="paper">Safe signs, in the order I carved them:<br>
+        <i>star — moon — wave.</i><br>
+        (If I have forgotten again, the star chart remembers.)</div>
+        <p><b>Brass key</b> added to your inventory. Lock 1 of 3 is open.</p>
+        <div class="actions"><button class="actbtn" onclick="closeCard();showSafe()">Go to the iron safe</button>
+        <button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+    }, 650);
+  } else {
+    sndBad(); renderCode('err');
+    toast('A flat buzz. ' + state.code + ' is not the code this room remembers.', 'bad');
+    setTimeout(() => { state.code = ''; renderCode(); }, 700);
+  }
+}
+
+/* ---------- lock 2: sign-dial safe ---------- */
+function showSafe() {
+  move(); sndClick();
+  if (state.safeOpen) {
+    openCard(`<h2>The iron safe</h2>
+      <p class="flavour">Open. The iron gear it guarded is ${state.gearPlaced ? 'back in the door, where it belongs' : 'in your hands'}.
+      A few coins and a photograph of a younger keeper remain, undisturbed.</p>
+      <div class="actions"><button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+    return;
+  }
+  openCard(`<h2>The iron safe</h2>
+    <p class="flavour">Three brass dials, each carved with five signs: star, moon, wave, anchor, flame.
+    Click a dial (or its arrows) to turn it, then try the handle.</p>
+    <div class="dials" id="dials"></div>
+    <div class="actions" style="justify-content:center">
+      <button class="actbtn" id="trySafe">Try the handle</button>
+      <button class="actbtn ghost" onclick="closeCard()">Step back</button>
+    </div>`);
+  renderDials();
+  $('#trySafe').onclick = trySafe;
+}
+function renderDials() {
+  const wrap = $('#dials'); if (!wrap) return;
+  wrap.innerHTML = '';
+  state.dials.forEach((v, i) => {
+    const d = document.createElement('div'); d.className = 'dial';
+    d.innerHTML = `<div class="wheel" role="button" tabindex="0" aria-label="Dial ${i + 1}, currently ${SYMBOLS[v]}">${ICONS[SYMBOLS[v]]}</div>
+      <div class="cap">${SYMBOLS[v].toUpperCase()}</div>
+      <div class="arrows"><button aria-label="Turn dial ${i + 1} back">‹</button><button aria-label="Turn dial ${i + 1} forward">›</button></div>`;
+    const turn = dir => {
+      state.dials[i] = (state.dials[i] + dir + SYMBOLS.length) % SYMBOLS.length;
+      beep(300 + i * 90, 0.08, 'square', 0.035); renderDials();
+    };
+    d.querySelector('.wheel').onclick = () => turn(1);
+    d.querySelectorAll('.arrows button')[0].onclick = () => turn(-1);
+    d.querySelectorAll('.arrows button')[1].onclick = () => turn(1);
+    wrap.appendChild(d);
+  });
+}
+function trySafe() {
+  move();
+  if (state.dials.every((v, i) => v === SAFE_COMBO[i])) {
+    state.safeOpen = true; setPips(); sndGood(); setTimeout(sndClunk, 200);
+    $('#safeDialsMini').style.display = 'none';
+    $('#safeOpen').style.display = '';
+    give('ironGear');
+    openCard(`<h2>The safe sighs open</h2>
+      <p>Star, moon, wave — the keeper's order. Inside, wrapped in oilcloth, sits a heavy
+      <b>iron gear</b>, its teeth bright with use.</p>
+      <p><b>Iron gear</b> added to your inventory. Lock 2 of 3 is open.
+      The stair door is missing exactly such a gear.</p>
+      <div class="actions"><button class="actbtn" onclick="closeCard();showDoor()">Go to the iron door</button>
+      <button class="actbtn ghost" onclick="closeCard()">Step back</button></div>`);
+  } else {
+    sndBad();
+    toast('The handle refuses: ' + state.dials.map(v => SYMBOLS[v]).join(' · ') + ' is not the keeper’s order.', 'bad');
+  }
+}
+
+/* ---------- lock 3: the door ---------- */
+function gearSVG(cx, cy, r) {
+  let teeth = '';
+  for (let i = 0; i < 9; i++) {
+    const a = i * 40;
+    teeth += `<rect x="${cx - r * 0.16}" y="${cy - r * 1.18}" width="${r * 0.32}" height="${r * 0.42}" rx="3" fill="#b9c9d4" transform="rotate(${a} ${cx} ${cy})"/>`;
+  }
+  return teeth + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#93a9ba"/><circle cx="${cx}" cy="${cy}" r="${r * 0.42}" fill="#122636"/><circle cx="${cx}" cy="${cy}" r="${r * 0.18}" fill="#c9a45c"/>`;
+}
+function placeGear() {
+  if (state.gearPlaced) return;
+  state.gearPlaced = true; take('ironGear'); move(); sndClunk(); setTimeout(sndGood, 160);
+  $('#gearPlaced').innerHTML = gearSVG(1174, 352, 34);
+  $('#gearPlaced').style.display = '';
+  $('#gearHint').textContent = 'the gear sits true';
+  toast('The iron gear seats into the mechanism with a satisfying clunk.', 'good');
+}
+function turnKey() {
+  if (state.keyTurned) return;
+  if (!state.gearPlaced) {
+    sndBad(); move();
+    toast('The brass key will not turn — the mechanism is missing its gear.', 'bad');
+    return;
+  }
+  state.keyTurned = true; take('brassKey'); move(); setPips(); sndGood();
+  toast('The key turns. Somewhere inside the door, bolts draw back. Lock 3 of 3 is open — pull the lever!', 'good');
+}
+function pullLever() {
+  move();
+  if (!state.keyTurned) {
+    sndBad();
+    toast(state.gearPlaced
+      ? 'The lever strains but the bolts hold. The door still wants its key turned.'
+      : 'The lever will not budge. No gear, no key turned, no escape — yet.', 'bad');
+    return;
+  }
+  win();
+}
+function showDoor() {
+  move(); sndClick();
+  const hasGear = state.inventory.includes('ironGear');
+  const hasKey = state.inventory.includes('brassKey');
+  openCard(`<h2>The iron door</h2>
+    <p class="flavour">Riveted iron, a porthole onto the dawn, and a mechanism the keeper plainly
+    designed himself: a gear socket, a keyhole, and a red-handled lever, in that order.</p>
+    <p>${state.gearPlaced ? '✓ The gear sits true in its socket.' : '○ The gear socket is empty — a gear is missing.'}<br>
+       ${state.keyTurned ? '✓ The key has turned; the bolts are drawn.' : '○ The keyhole waits for a brass key.'}<br>
+       ○ The lever is the last word.</p>
+    <div class="actions">
+      <button class="actbtn" id="doorGear" ${hasGear && !state.gearPlaced ? '' : 'disabled'}>Fit the iron gear</button>
+      <button class="actbtn" id="doorKey" ${hasKey && !state.keyTurned ? '' : 'disabled'}>Turn the brass key</button>
+      <button class="actbtn" id="doorLever">Pull the lever</button>
+      <button class="actbtn ghost" onclick="closeCard()">Step back</button>
+    </div>
+    ${!hasGear && !state.gearPlaced ? '<p class="flavour">You have no gear. The bookshelf mentioned where gears sleep…</p>' : ''}
+    ${!hasKey && !state.keyTurned ? '<p class="flavour">You have no key. A locked drawer somewhere remembers a tide…</p>' : ''}`);
+  const g = $('#doorGear'), k = $('#doorKey');
+  if (g) g.onclick = () => { placeGear(); showDoor(); };
+  if (k) k.onclick = () => { turnKey(); if (state.keyTurned) showDoor(); };
+  $('#doorLever').onclick = () => { closeCard(); pullLever(); };
+}
+function win() {
+  state.won = true; sndClunk();
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'sine', 0.07), i * 160));
+  const lever = $('#lever'), knob = $('#leverKnob');
+  if (lever) { lever.setAttribute('d', 'M1216 520 L1252 566'); }
+  if (knob) { knob.setAttribute('cx', '1256'); knob.setAttribute('cy', '570'); }
+  $('#timer').textContent = fmtTime(Date.now() - state.started);
+  $('#toast').className = '';
+  if (state.gearPlaced) $('#gearHint').textContent = 'the gear sits true';
+  $('#winTime').textContent = fmtTime(Date.now() - state.started);
+  $('#winMoves').textContent = state.moves;
+  $('#winHints').textContent = state.hints;
+  setTimeout(() => $('#win').classList.add('show'), 450);
+}
+
+/* ---------- hotspot wiring ---------- */
+const ACTIONS = {
+  chart: showChart, stars: showStars, clock: showClock, shelf: showShelf,
+  scope: showScope, lamp: showLamp, cat: showCat,
+  desk: showDesk, safe: showSafe, door: showDoor,
+};
+document.querySelectorAll('.hotspot').forEach(h => {
+  const act = h.dataset.act;
+  h.addEventListener('click', () => {
+    // using a selected item on the door
+    if (act === 'door' && state.selected === 'ironGear') { placeGear(); return; }
+    if (act === 'door' && state.selected === 'brassKey') { turnKey(); return; }
+    if (state.selected && act !== 'door') {
+      toast('The ' + ITEMS[state.selected].name + ' does not belong there.', 'bad'); sndBad(); return;
+    }
+    ACTIONS[act]();
+  });
+  h.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.dispatchEvent(new Event('click')); }
+  });
+  const tip = $('#tooltip'), stage = $('#stage');
+  h.addEventListener('mousemove', e => {
+    const r = stage.getBoundingClientRect();
+    tip.style.left = (e.clientX - r.left) + 'px';
+    tip.style.top = (e.clientY - r.top) + 'px';
+    tip.textContent = h.dataset.label;
+    tip.style.opacity = 1;
+  });
+  h.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+});
+
+/* ---------- hints / reset / sound ---------- */
+function hint() {
+  state.hints++; move(); sndClick();
+  let msg;
+  if (!state.drawerOpen) {
+    msg = state.seenChart
+      ? 'Hint: the circled high-water time, as four digits, opens the desk drawer.'
+      : 'Hint: something on the wall is circled in red. Start with the tide chart.';
+  } else if (!state.safeOpen) {
+    msg = state.seenStars
+      ? 'Hint: set the safe dials to star, moon, wave — then try the handle.'
+      : 'Hint: the note from the drawer names three signs. The star chart explains their order.';
+  } else if (!state.gearPlaced) {
+    msg = 'Hint: select the iron gear in your inventory, then click the iron door — or open the door and fit it there.';
+  } else if (!state.keyTurned) {
+    msg = 'Hint: gear first, then select the brass key and click the door to turn it.';
+  } else {
+    msg = 'Hint: everything is ready. Open the door close-up and pull the lever.';
+  }
+  toast(msg);
+}
+$('#hintBtn').onclick = hint;
+$('#soundBtn').onclick = e => {
+  state.sound = !state.sound;
+  e.target.textContent = 'Sound: ' + (state.sound ? 'on' : 'off');
+  if (state.sound) sndClick();
+};
+$('#resetBtn').onclick = () => { location.href = location.pathname; };
+$('#againBtn').onclick = () => { location.href = location.pathname; };
+
+renderInventory(); setPips();
+setTimeout(() => toast('Locked in the keeper’s watch room. Three locks stand between you and the dawn — start by looking around.'), 500);
+
+/* screenshot / demo presets: ?scene=chart|keypad|safe|inventory|win (default is a normal game) */
+(function preset() {
+  const scene = new URLSearchParams(location.search).get('scene');
+  if (!scene) return;
+  state.started = Date.now() - 754000; // a believable 12:34 on the clock for stills
+  if (scene === 'chart') { showChart(); }
+  if (scene === 'keypad') { showDesk(); state.code = '04'; renderCode(); }
+  if (scene === 'safe') { state.drawerOpen = true; give('brassKey'); setPips(); showSafe(); }
+  if (scene === 'inventory') {
+    state.drawerOpen = true; state.safeOpen = true; setPips();
+    $('#drawerFront').style.display = 'none'; $('#drawerOpen').style.display = '';
+    $('#safeDialsMini').style.display = 'none'; $('#safeOpen').style.display = '';
+    give('brassKey'); give('ironGear'); state.selected = 'ironGear'; renderInventory();
+    toast('Iron gear selected — now click where to use it.');
+  }
+  if (scene === 'win') {
+    state.drawerOpen = true; state.safeOpen = true; state.gearPlaced = true; state.keyTurned = true;
+    setPips(); state.moves = 23; state.hints = 1;
+    $('#gearPlaced').innerHTML = gearSVG(1174, 352, 34);
+    $('#gearPlaced').style.display = '';
+    win();
+  }
+})();
+
+window.__game = state; // for automated playthrough tests
+</script>
+</body>
+</html>
